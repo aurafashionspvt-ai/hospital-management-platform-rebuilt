@@ -1,0 +1,11 @@
+import 'dotenv/config';
+import express from 'express';
+import helmet from 'helmet';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+const dir=path.dirname(fileURLToPath(import.meta.url));const app=express();app.disable('x-powered-by');app.use(helmet({contentSecurityPolicy:false}));
+app.get('/config.js',(_req,res)=>res.type('application/javascript').send('export const firebaseConfig='+JSON.stringify({apiKey:process.env.FIREBASE_WEB_API_KEY||'',authDomain:process.env.FIREBASE_AUTH_DOMAIN||'',projectId:process.env.FIREBASE_PROJECT_ID||'',appId:process.env.FIREBASE_APP_ID||''})+';'));
+const targets={'core':3300,'operations':3600,'pharmacy':3700,'extended':3800};
+app.use('/proxy/:service',async(req,res)=>{const port=targets[req.params.service];if(!port||!['GET','POST','PATCH','PUT'].includes(req.method))return res.sendStatus(404);try{const url='http://<scrubbed-url-domain>:'+port+req.url;const headers={};for(const k of ['authorization','x-tenant-id','content-type'])if(req.headers[k])headers[k]=req.headers[k];const upstream=await fetch(url,{method:req.method,headers,body:req.method==='GET'?undefined:req,duplex:req.method==='GET'?undefined:'half',signal:AbortSignal.timeout(15000)});res.status(upstream.status).type('json').send(await upstream.text())}catch{res.status(502).json({error:'Backend service unavailable'})}});
+app.use(express.static(path.join(dir,'public')));
+app.listen(Number(process.env.DASHBOARD_PORT)||3500,'127.0.0.1',()=>console.log('Module dashboards at http://<scrubbed-url-domain>'));
