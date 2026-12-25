@@ -1,0 +1,9 @@
+node_modules/
+.env
+*.db
+*.db-*
+*.sqlite*
+service-account*.json
+*firebase-adminsdk*.json
+__pycache__/
+.venv/
